@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "Tray Balcão · sua primeira venda começa aqui",
+  title: "Tray Balcão · Demo interativo",
   description:
-    "Atendimento, catálogo e vendas digitais na rotina do balcão. Projeto independente de demonstração para o desafio Tray.",
+    "Demo interativo do Tray Balcão, com dados fictícios, sem login e com integrações externas desativadas.",
   icons: { icon: "/icon.svg" },
 };
 export const viewport: Viewport = {

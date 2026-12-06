@@ -90,7 +90,7 @@ export function Inbox({
     else
       notify(
         r.status === "simulated"
-          ? "Mensagem simulada registrada no histórico."
+          ? "Mensagem fictícia registrada. O WhatsApp está desativado; nada foi enviado."
           : "Mensagem aceita pelo provedor. A entrega ainda não foi confirmada.",
       );
     return r;
@@ -196,6 +196,7 @@ export function Inbox({
   );
   return (
     <>
+      <div className="demo-notice">WhatsApp e IA estão inativos. Conversas e respostas são fictícias; a sugestão de itens usa apenas palavras-chave.</div>
       <div className="page-heading">
         <div>
           <span className="eyebrow">UMA CONVERSA. UM NOVO PEDIDO.</span>
@@ -346,7 +347,7 @@ export function Inbox({
                   value={draft}
                   maxLength={4000}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Escreva sua resposta…"
+                  placeholder="Escreva uma resposta fictícia…"
                   rows={2}
                 />
                 <button
@@ -374,7 +375,7 @@ export function Inbox({
                 disabled={!!busy || !lastIn}
               >
                 {busy === "ai" ? <Spinner /> : <Sparkles size={16} />}Sugerir
-                itens da conversa
+                itens por palavras-chave (sem IA)
               </button>
               <p className="microcopy">
                 {d.integrations.ai === "local"
@@ -497,7 +498,7 @@ export function Inbox({
                   </span>
                   <p>
                     Pedido {generated.number}. Consulte o status de envio na
-                    conversa.
+                    conversa. O link funciona apenas neste navegador.
                   </p>
                   <button
                     className="btn primary full"
@@ -523,7 +524,7 @@ export function Inbox({
                     }}
                   >
                     <Copy size={14} />
-                    Copiar link
+                    Copiar link deste navegador
                   </button>
                   <button
                     className="text-btn"
@@ -553,7 +554,7 @@ export function Inbox({
                   ) : (
                     <>
                       <Send size={16} />
-                      Confirmar e enviar link
+                      Simular pedido e gerar link
                     </>
                   )}
                 </button>

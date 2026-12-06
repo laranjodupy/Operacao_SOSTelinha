@@ -1,81 +1,17 @@
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { once } from "node:events";
-import { setTimeout } from "node:timers/promises";
-import assert from "node:assert/strict";
-const dir = mkdtempSync(join(tmpdir(), "tray-balcao-test-"));
-const env = {
-  ...process.env,
-  AUTH_PROVIDER:"local",
-  DATABASE_PROVIDER:"sqlite",
-  PORT: "3467",
-  HOSTNAME: "127.0.0.1",
-  APP_URL: "http://127.0.0.1:3467",
-  TEST_URL: "http://127.0.0.1:3467",
-  DATABASE_PATH: join(dir, "test.sqlite"),
-  ADMIN_EMAIL: "test@example.test",
-  ADMIN_PASSWORD: "synthetic-test-password",
-  DEMO_MODE: "true",
-  AI_PROVIDER: "local",
-  WHATSAPP_PROVIDER: "demo",
-  WEBHOOK_SECRET: "synthetic-webhook-secret-for-tests",
-};
-let server;
-async function start() {
-  const child = spawn(process.execPath, [".next/standalone/server.js"], {
-    env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  let diagnostic = "";
-  child.stderr.on("data", (d) => (diagnostic += d.toString()));
-  for (let n = 0; n < 100; n++) {
-    try {
-      const r = await fetch(`${env.APP_URL}/api/health`);
-      if (r.ok) return child;
-    } catch {}
-    await setTimeout(100);
-  }
-  child.kill();
-  throw new Error(`Servidor de teste não iniciou: ${diagnostic}`);
-}
-async function stop() {
-  if (!server || server.exitCode !== null || server.signalCode !== null) return;
-  const ended = once(server, "exit");
-  server.kill();
-  await ended;
-}
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {setTimeout} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:3467';
+const child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-p','3467','-H','127.0.0.1'],{env:{...process.env,VERCEL:'1',SUPABASE_URL:'https://disabled.invalid',AI_PROVIDER:'n8n',N8N_AI_WEBHOOK_URL:'https://disabled.invalid',WHATSAPP_PROVIDER:'evolution'},stdio:['ignore','pipe','pipe']});
+let diagnostic='';child.stderr.on('data',d=>diagnostic+=d.toString());
 try {
-  server = await start();
-  const code = await new Promise((resolve) =>
-    spawn(process.execPath, ["scripts/smoke.mjs"], {
-      env,
-      stdio: "inherit",
-    }).on("exit", resolve),
-  );
-  if (code !== 0) throw new Error("O teste HTTP falhou.");
-  await stop();
-  server = await start();
-  const login = await fetch(`${env.APP_URL}/api/login`, {
-    method: "POST",
-    headers: { Origin: env.APP_URL, "content-type": "application/json" },
-    body: JSON.stringify({
-      email: env.ADMIN_EMAIL,
-      password: env.ADMIN_PASSWORD,
-    }),
-  });
-  assert.equal(login.status, 200);
-  const cookie = login.headers.get("set-cookie").split(";")[0];
-  const d = await (
-    await fetch(`${env.APP_URL}/api/dashboard`, { headers: { cookie } })
-  ).json();
-  assert.ok(d.orders.some((o) => o.status === "delivered"));
-  assert.equal(d.products.find((p) => p.name === "Produto QA").stock, 0);
-  console.log(
-    "OK: pedidos e estoque preservados após encerrar e reiniciar o servidor.",
-  );
-} finally {
-  await stop();
-  rmSync(dir, { recursive: true, force: true });
-}
+ let ready=false;
+ for(let i=0;i<100;i++){try{if((await fetch(base+'/api/health')).ok){ready=true;break;}}catch{}await setTimeout(100);}
+ assert.ok(ready,'Server failed: '+diagnostic);
+ assert.equal((await fetch(base)).status,200);
+ for(const [path,method] of [['login','POST'],['logout','POST'],['dashboard','GET'],['session','GET'],['products','POST'],['ai','POST'],['webhooks/whatsapp','POST'],['checkout/old-token/pay','POST']]) {
+  const r=await fetch(base+'/api/'+path,{method});assert.equal(r.status,410,path);assert.equal(r.headers.get('set-cookie'),null);assert.match((await r.json()).error,/inativo/);
+ }
+ console.log('OK: public demo page and retired APIs, including login, AI, webhook and data routes. Old environment values cannot reactivate integrations.');
+} finally {if(child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}}

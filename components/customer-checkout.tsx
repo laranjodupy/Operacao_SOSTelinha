@@ -10,6 +10,7 @@ import {
   Store,
   Truck,
 } from "lucide-react";
+import { DemoNotice } from "./demo-notice";
 import { api, request } from "@/lib/client";
 import { money, statusLabels, type Order } from "@/lib/types";
 import { Badge, Brand, Field, ProductArt, Spinner } from "./shared";
@@ -69,6 +70,7 @@ export function CustomerCheckout({ token }: { token: string }) {
       <main className="checkout-page">
         <div className="checkout-container">
           <Brand />
+          <DemoNotice />
           {error ? (
             <div className="error-box" role="alert">
               {error}
@@ -90,6 +92,7 @@ export function CustomerCheckout({ token }: { token: string }) {
           <Brand />
           <ShieldCheck size={20} />
         </header>
+        <DemoNotice />
         <div className="checkout-store">
           <span className="store-circle">
             <Store size={24} />
@@ -116,8 +119,7 @@ export function CustomerCheckout({ token }: { token: string }) {
             <Badge tone="green">{statusLabels[o.status]}</Badge>
             <h2>Plim! Pedido confirmado.</h2>
             <p>
-              Obrigado, {o.customerName.split(" ")[0]}! A loja já recebeu seu
-              pedido.
+              {o.customerName.split(" ")[0]}, a simulação foi concluída neste navegador. Nenhuma loja recebeu este pedido.
             </p>
             <div className="receipt">
               <span>{o.number}</span>

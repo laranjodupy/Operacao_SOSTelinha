@@ -8,7 +8,7 @@ import {
   ChevronRight,
   CircleHelp,
   LayoutDashboard,
-  LogOut,
+  RotateCcw,
   Menu,
   MessageCircle,
   Package,
@@ -25,7 +25,7 @@ import { type Snapshot } from "@/lib/types";
 import { Brand, Spinner } from "./shared";
 
 import { type Tab, type Notice } from "./ui-types";
-import { Login } from "./login";
+import { DemoNotice } from "./demo-notice";
 import { Overview } from "./overview";
 import { Inbox } from "./inbox";
 import { Catalog } from "./catalog";
@@ -41,8 +41,7 @@ const navs: { id: Tab; label: string; icon: typeof Store }[] = [
   { id: "settings", label: "Minha loja", icon: Settings2 },
 ];
 export function Workspace() {
-  const [auth, setAuth] = useState<boolean | null>(null),
-    [data, setData] = useState<Snapshot | null>(null),
+  const [data, setData] = useState<Snapshot | null>(null),
     [error, setError] = useState(""),
     [tab, setTab] = useState<Tab>("overview"),
     [mobile, setMobile] = useState(false),
@@ -58,14 +57,7 @@ export function Workspace() {
   }, []);
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/dashboard", { cache: "no-store" });
-      if (res.status === 401) {
-        setAuth(false);
-        setData(null);
-        return;
-      }
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error);
+      const d = await api<Snapshot>("dashboard");
       setData(d);
       setError("");
     } catch (e) {
@@ -73,26 +65,17 @@ export function Workspace() {
     }
   }, []);
   useEffect(() => {
-    api<{ authenticated: boolean }>("session")
-      .then((d) => {
-        setAuth(d.authenticated);
-        if (d.authenticated) void refresh();
-      })
-      .catch((e) => {
-        setAuth(false);
-        setError(e.message);
-      });
+    void refresh();
     return () => {
       if (toastTimer.current) clearTimeout(toastTimer.current);
     };
   }, [refresh]);
   useEffect(() => {
-    if (!auth) return;
     const timer = setInterval(() => {
       if (!document.hidden) void refresh();
     }, 5000);
     return () => clearInterval(timer);
-  }, [auth, refresh]);
+  }, [refresh]);
   const reload = async () => {
     setLoading(true);
     await refresh();
@@ -118,24 +101,6 @@ export function Workspace() {
     setTab(t);
     setMobile(false);
   };
-  if (auth === null)
-    return (
-      <div className="app-loading">
-        <Brand />
-        <Spinner />
-        <p>Abrindo seu balcão…</p>
-      </div>
-    );
-  if (!auth)
-    return (
-      <Login
-        error={error}
-        onLogin={() => {
-          setAuth(true);
-          void refresh();
-        }}
-      />
-    );
   if (!data)
     return (
       <div className="app-loading">
@@ -212,7 +177,7 @@ export function Workspace() {
             {data.integrations.demo
               ? "Ambiente de demonstração"
               : "Operação da loja"}
-            <small>v1.1</small>
+            <small>demo</small>
           </div>
         </div>
       </aside>
@@ -262,22 +227,25 @@ export function Workspace() {
               className="profile-btn"
               onClick={async () => {
                 try {
-                  await api("logout", request("POST"));
-                  setAuth(false);
-                  setData(null);
+                  if (!window.confirm("Reiniciar os dados fictícios deste navegador?")) return;
+                  await api("demo/reset", request("POST"));
+                  await refresh();
+                  go("overview");
+                  notify("Demonstração reiniciada com os exemplos originais.");
                 } catch (e) {
                   notify((e as Error).message, true);
                 }
               }}
-              title="Sair da conta"
-              aria-label="Sair da conta"
+              title="Reiniciar demonstração"
+              aria-label="Reiniciar demonstração"
             >
               <span>{data.settings.name.slice(0, 1)}</span>
-              <LogOut size={16} />
+              <RotateCcw size={16} />
             </button>
           </div>
         </header>
         <main className="workspace-main" id="main">
+          <DemoNotice />
           {error && (
             <div className="error-box" role="alert">
               Os dados podem estar desatualizados: {error}
@@ -307,7 +275,7 @@ export function Workspace() {
           )}
         </main>
         <footer className="workspace-footer">
-          <span>Feito para caber na rotina da sua loja.</span>
+          <span>Demo para portfólio · sem serviços externos ativos.</span>
           <span>
             Projeto independente · Desafio Tray ·{" "}
             {data.integrations.demo

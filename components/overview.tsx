@@ -71,7 +71,7 @@ export function Overview({
             <span>Sua loja cresce.</span>
           </h2>
           <p>
-            Confirme o produto, envie o link e acompanhe a venda.
+            Explore os produtos, gere um link e acompanhe uma venda simulada.
             <br className="desktop" /> Tudo no ritmo da sua loja.
           </p>
           <button
@@ -131,7 +131,7 @@ export function Overview({
       </section>
       <section className="metrics-grid" aria-label="Indicadores da loja">
         <Metric
-          label="Vendas digitais hoje"
+          label="Vendas simuladas hoje"
           value={money(d.metrics.revenue)}
           detail={`${d.metrics.paid} pedidos confirmados${d.integrations.demo ? " · simulação" : ""}`}
           icon={Wallet}

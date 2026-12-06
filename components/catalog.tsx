@@ -61,7 +61,7 @@ export function Catalog({
         <div className="heading-actions">
           <button className="btn subtle" onClick={() => setAssistant(true)}>
             <Sparkles size={16} />
-            Cadastrar com IA
+            Assistente · IA desativada
           </button>
           <button className="btn primary" onClick={() => setEditing(null)}>
             <Plus size={17} />
